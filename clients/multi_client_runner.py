@@ -1,61 +1,58 @@
+"""Run every client whose key is in --key-dir (see scripts/register_client.py).
+
+    python -m clients.multi_client_runner
+"""
+import argparse
+import random
 import threading
 import time
-import requests
-import random
-import hashlib
-import json
-import uuid
+from pathlib import Path
 
-SERVER_URL = "http://127.0.0.1:8000/submit"
-CLIENT_COUNT = 20
-SEND_INTERVAL = 2 
+import requests
+
+from clients.signing_client import fetch_domain, load_client_key, signed_body
+
+DEFAULT_KEY_DIR = Path("~/.config/chainsense/clients").expanduser()
 
 
 def generate_payload():
     return {
         "temperature": random.uniform(20, 40),
         "noise": random.uniform(30, 90),
-        "humidity": random.uniform(30, 80)
+        "humidity": random.uniform(30, 80),
     }
 
 
-def sign_payload(payload):
-    raw = json.dumps(payload, sort_keys=True)
-    return hashlib.sha256(raw.encode()).hexdigest()
-
-
-def client_worker(client_id):
+def client_worker(server, domain, client_id, key, interval):
     print(f"Client started: {client_id}")
-
     while True:
-        payload = generate_payload()
-        signature = sign_payload(payload)
-
-        data = {
-            "client_id": client_id,
-            "payload": payload,
-            "signature": signature,
-            "timestamp": time.time()
-        }
-
         try:
-            response = requests.post(SERVER_URL, json=data)
-            print(f"{client_id} → {response.status_code}")
-        except Exception as e:
-            print(f"{client_id} failed:", e)
+            r = requests.post(f"{server}/submit",
+                              json=signed_body(key, domain, client_id, generate_payload()), timeout=30)
+            print(f"{client_id} -> {r.status_code}")
+        except requests.RequestException as exc:
+            print(f"{client_id} failed: {type(exc).__name__}")
+        time.sleep(interval)
 
-        time.sleep(SEND_INTERVAL)
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--key-dir", type=Path, default=DEFAULT_KEY_DIR)
+    p.add_argument("--server", default="http://127.0.0.1:8000")
+    p.add_argument("--interval", type=float, default=2.0)
+    a = p.parse_args()
+
+    domain = fetch_domain(a.server)
+    keys = sorted(a.key_dir.expanduser().glob("*.key"))
+    if not keys:
+        raise SystemExit(f"no client keys in {a.key_dir}; run scripts/register_client.py first")
+    for path in keys:
+        t = threading.Thread(target=client_worker, daemon=True,
+                             args=(a.server, domain, path.stem, load_client_key(path), a.interval))
+        t.start()
+    while True:
+        time.sleep(1)
 
 
 if __name__ == "__main__":
-    threads = []
-
-    for i in range(CLIENT_COUNT):
-        client_id = f"client_{uuid.uuid4().hex[:6]}"
-        t = threading.Thread(target=client_worker, args=(client_id,))
-        t.daemon = True
-        t.start()
-        threads.append(t)
-
-    while True:
-        time.sleep(1)
+    main()

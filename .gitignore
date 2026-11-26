@@ -40,3 +40,10 @@ backup-before-merkle-fix/
 *.pre-*-backup
 *.pre-*.bak
 backup-before-merkle-fix/
+
+# ChainSense runtime state (encrypted records, nonces, batches) and key material
+data/
+keys/
+*.db
+*.db-wal
+*.db-shm
