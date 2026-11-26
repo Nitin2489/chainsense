@@ -13,11 +13,7 @@ ARTIFACT = (Path(__file__).resolve().parent.parent / "blockchain" / "artifacts" 
 
 def _w3_and_account(rpc_url, private_key):
     if devkeys.is_dev_key(private_key):
-        from urllib.parse import urlparse
-        host = (urlparse(rpc_url).hostname or "").lower()
-        if host not in devkeys.LOCAL_HOSTS:
-            raise devkeys.NonLocalChainError(
-                f"Hardhat dev keys may only be used with a localhost RPC (got host {host!r})")
+        devkeys.assert_local_host(rpc_url)
     w3 = Web3(Web3.HTTPProvider(rpc_url))
     if devkeys.is_dev_key(private_key):
         devkeys.assert_local_chain(rpc_url, w3.eth.chain_id)

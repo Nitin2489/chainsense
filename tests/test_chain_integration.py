@@ -137,3 +137,24 @@ def test_deploy_refuses_dev_key_for_remote_rpc():
     from servers.local_deploy import deploy_batch_commit
     with pytest.raises(NonLocalChainError):
         deploy_batch_commit("http://192.0.2.1:8545", HARDHAT_DEV_KEYS[0])
+
+
+def test_benchmark_refuses_non_local_rpc():
+    import benchmark_methods
+    with pytest.raises(NonLocalChainError):
+        benchmark_methods.run("http://192.0.2.1:8545", 1, 1, None)
+
+
+def test_benchmark_small_run_on_local_chain(hardhat_node, tmp_path):
+    import csv as _csv
+    import benchmark_methods
+    out = tmp_path / "bench.csv"
+    rows = benchmark_methods.run(hardhat_node, 6, 3, out)
+    assert [r["mode"] for r in rows].count("direct") == 6
+    assert [r["mode"] for r in rows].count("batch_hash") == 2
+    assert [r["mode"] for r in rows].count("batch_merkle") == 2
+    ids = [r["batch_id"] for r in rows]
+    assert len(set(ids)) == len(ids) and 0 not in ids
+    text = out.read_text()
+    assert list(next(_csv.DictReader(text.splitlines())).keys()) == benchmark_methods.CSV_FIELDS
+    assert "temperature" not in text and "bench_client" not in text

@@ -6,7 +6,6 @@ RPC host is localhost and the chain ID is 31337.
 """
 import threading
 import time
-from urllib.parse import urlparse
 
 from web3 import Web3
 from web3.exceptions import TransactionNotFound
@@ -70,11 +69,7 @@ class ChainClient:
             raise RuntimeError("MCS_PRIVATE_KEY is not set")
         dev = devkeys.is_dev_key(private_key)
         if dev:
-            # host check first, before any network traffic
-            host = (urlparse(rpc_url).hostname or "").lower()
-            if host not in devkeys.LOCAL_HOSTS:
-                raise devkeys.NonLocalChainError(
-                    f"Hardhat dev keys may only be used with a localhost RPC (got host {host!r})")
+            devkeys.assert_local_host(rpc_url)  # before any network traffic
 
         self.rpc_url = rpc_url
         self.w3 = Web3(Web3.HTTPProvider(rpc_url, request_kwargs={"timeout": 15}))

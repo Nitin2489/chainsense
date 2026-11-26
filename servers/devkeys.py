@@ -37,12 +37,17 @@ def is_dev_key(private_key) -> bool:
     return _normalize(private_key) in HARDHAT_DEV_KEYS
 
 
-def assert_local_chain(rpc_url: str, chain_id: int) -> None:
+def assert_local_host(rpc_url: str) -> None:
+    """Checked before any network access."""
     host = (urlparse(rpc_url).hostname or "").lower()
     if host not in LOCAL_HOSTS:
         raise NonLocalChainError(
             f"Hardhat dev keys may only be used with a localhost RPC (got host {host!r})"
         )
+
+
+def assert_local_chain(rpc_url: str, chain_id: int) -> None:
+    assert_local_host(rpc_url)
     if chain_id not in LOCAL_CHAIN_IDS:
         raise NonLocalChainError(
             f"Hardhat dev keys may only be used on chain ID 31337 (got {chain_id})"
