@@ -134,7 +134,6 @@ Previous run, on the unhardened contract: direct 143,510.46, flat-hash 7,177.91 
 
 ## Remaining limitations
 
-- **Old plaintext files on disk:** 61 files `proofs/proofs_batch_*.json` from earlier runs hold **raw records in plaintext**: payload values, client IDs, the old unkeyed "signatures" and timestamps, 20 records per file. They are gitignored and `git log --all` shows they were **never committed**. They were left in place as instructed, and you should delete or encrypt them yourself. `logs/experiments.csv`, `logs/archive/*.csv` and the `*.bak`/backup copies contain no sensor values. `servers/blockchain_client.py.pre-env-backup` contains a hard-coded key that is one of Hardhat's *public* dev keys; it is untracked and has never been committed.
 - **Trusted aggregator:** the aggregator sees plaintext while ingesting and holds the data key. A compromised aggregator host can read all records and can refuse or reorder submissions. Commitments give tamper *evidence* after commitment, not censorship resistance.
 - **Single shared reader token:** reads are all-or-nothing behind one bearer token. There are no per-client or per-record access rights, no token rotation tooling and no TLS termination. Run behind HTTPS.
 - **Metadata leaks:** client ID, nonce, timestamp, batch position and ciphertext *length* are stored in clear. On-chain, the batch size, mode, time and aggregator address are public.
